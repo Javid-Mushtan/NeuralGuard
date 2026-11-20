@@ -3,6 +3,8 @@
 
 NeuralGuard is a research prototype for adapting network intrusion detectors in weight space and verifying model updates. It runs on CPU and includes a local dashboard for viewing experiment reports.
 
+New to the project? Read [How NeuralGuard works](COMPONENT_GUIDE.md) for a walkthrough from a single flow through the final dashboard.
+
 ## Run the project
 
 Open a terminal in the folder containing this README.
