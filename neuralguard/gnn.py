@@ -1,4 +1,4 @@
-"""
+﻿"""
 Phase 1 models: three detectors that classify every EDGE (connection).
 
   1. FlowMLP        - looks at ONE connection only (like Phase 0)
@@ -80,10 +80,13 @@ class EGraphSAGE(nn.Module):
         self.head = nn.Sequential(nn.Linear(2 * hidden + d_edge, hidden), nn.ReLU(),
                                   nn.Linear(hidden, n_classes))
 
-    def forward(self, g):
+    def embed(self, g):
         src, dst, e = g["src"], g["dst"], g["x"]
         h = degree_features(src, dst, g["n_nodes"])
         for layer in self.layers:
             h = layer(h, src, dst, e)
         # classify each connection from: source node + destination node + its own features
-        return self.head(torch.cat([h[src], h[dst], e], 1))
+        return torch.cat([h[src], h[dst], e], 1)
+
+    def forward(self, g):
+        return self.head(self.embed(g))

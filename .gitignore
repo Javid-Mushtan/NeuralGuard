@@ -2,3 +2,8 @@ keys/
 checkpoints/
 data/raw/
 __pycache__/
+venv/
+.venv/
+.idea/
+outputs/
+.pytest_cache/
