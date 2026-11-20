@@ -1,0 +1,132 @@
+﻿
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NeuralGuard | Experiment Lab</title>
+<style>
+:root{color-scheme:dark;--background:#10151c;--panel:#18212b;--text:#edf4f6;--muted:#acbdc6;--line:#324552;--accent:#82e1c1}
+*{box-sizing:border-box}
+body{margin:0;background:var(--background);color:var(--text);font:16px/1.5 "Segoe UI",sans-serif}
+main{max-width:1180px;margin:auto;padding:clamp(20px,5vw,64px)}
+header{border-bottom:1px solid var(--line);margin-bottom:28px;padding-bottom:18px}
+h1{font-size:clamp(30px,5vw,52px);letter-spacing:-.045em;margin:0}
+p{color:var(--muted)}
+.controls{display:flex;gap:16px;flex-wrap:wrap}
+label{display:grid;gap:6px;font-weight:600}
+select{max-width:100%;font:inherit;background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:8px 12px}
+section{background:var(--panel);border:1px solid var(--line);padding:20px;margin-top:22px;border-radius:12px}
+section h2{margin:0 0 10px}
+.scroll{overflow:auto}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;white-space:nowrap;border-bottom:1px solid var(--line);padding:9px}
+th{color:var(--accent)}
+img{display:block;width:100%;max-width:1000px;border-radius:6px;margin-bottom:18px}
+[hidden]{display:none}
+a{color:var(--accent)}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>NeuralGuard Experiment Lab</h1>
+<p>Explore detector performance, parameter updates, and model recovery.</p>
+<a href="/docs">API reference</a>
+</header>
+<div class="controls">
+<label>Experiment<select id="phase"></select></label>
+<label>Run<select id="mode"></select></label>
+</div>
+<p id="status" role="status">Loading experiments…</p>
+<section id="panel" hidden>
+<h2 id="title"></h2>
+<img id="chart" alt="Experiment results plot" hidden>
+<label id="filter" hidden>Method<select id="method"></select></label>
+<div class="scroll"><table id="results"></table></div>
+</section>
+</main>
+<script>
+const get = id => document.getElementById(id);
+let experiments = [], rows = [], request = 0;
+const option = (value, label) => new Option(label, value);
+
+function showRows() {
+  const selected = rows.filter(row => !get("method").value || row.method === get("method").value);
+  const keys = [...new Set(selected.flatMap(row => Object.keys(row)))];
+  const table = get("results");
+  table.replaceChildren();
+  if (!keys.length) return;
+  const head = table.createTHead().insertRow();
+  for (const key of keys) {
+    const cell = document.createElement("th");
+    cell.scope = "col";
+    cell.textContent = key.replaceAll("_", " ");
+    head.append(cell);
+  }
+  const body = table.createTBody();
+  for (const entry of selected) {
+    const row = body.insertRow();
+    for (const key of keys) {
+      const value = entry[key];
+      row.insertCell().textContent = value == null ? "—"
+        : typeof value === "number" && !Number.isInteger(value) ? value.toFixed(3)
+        : typeof value === "object" ? JSON.stringify(value) : String(value);
+    }
+  }
+}
+
+async function selectRun() {
+  const version = ++request;
+  const phase = experiments.find(item => item.id === get("phase").value);
+  const mode = get("mode").value;
+  get("panel").hidden = true;
+  get("status").textContent = mode ? "Loading report…" : "Run this experiment to generate a report.";
+  if (!mode) return;
+  try {
+    const response = await fetch("/api/experiments/" + phase.id + "/" + mode);
+    if (!response.ok) throw new Error("The experiment report could not be loaded.");
+    const data = await response.json();
+    if (version !== request) return;
+    rows = Array.isArray(data) ? data : Array.isArray(data.runs) ? data.runs
+      : Object.entries(data).map(([metric, value]) => ({metric, value}));
+    const methods = [...new Set(rows.map(row => row.method).filter(Boolean))];
+    get("method").replaceChildren(option("", "All methods"), ...methods.map(name => option(name, name)));
+    get("filter").hidden = methods.length === 0;
+    get("title").textContent = phase.title;
+    const chart = get("chart");
+    chart.hidden = !["phase0", "phase1"].includes(phase.id);
+    if (!chart.hidden) chart.src = "/api/charts/" + phase.id;
+    showRows();
+    get("status").textContent = mode === "quick" ? "Quick verification run" : "Full experiment";
+    get("panel").hidden = false;
+  } catch (error) {
+    if (version === request) get("status").textContent = error.message;
+  }
+}
+
+function selectPhase() {
+  const phase = experiments.find(item => item.id === get("phase").value);
+  get("mode").replaceChildren(...phase.runs.map(mode => option(mode, mode === "full" ? "Full" : "Quick")));
+  get("mode").disabled = !phase.runs.length;
+  selectRun();
+}
+
+async function start() {
+  const response = await fetch("/api/experiments");
+  if (!response.ok) throw new Error("Could not load experiments.");
+  experiments = await response.json();
+  get("phase").replaceChildren(...experiments.map(item => option(item.id, item.title)));
+  get("phase").value = (experiments.find(item => item.runs.length) || experiments[0]).id;
+  selectPhase();
+}
+
+get("phase").addEventListener("change", selectPhase);
+get("mode").addEventListener("change", selectRun);
+get("method").addEventListener("change", showRows);
+get("chart").addEventListener("error", () => { get("chart").hidden = true; });
+start().catch(error => { get("status").textContent = error.message; });
+</script>
+</body>
+</html>
+
