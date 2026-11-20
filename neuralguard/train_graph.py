@@ -1,4 +1,4 @@
-"""Training / evaluation over a list of graph windows (one graph per time window)."""
+﻿"""Training / evaluation over a list of graph windows (one graph per time window)."""
 import random
 
 import numpy as np
@@ -8,7 +8,7 @@ import torch.nn as nn
 from .train import metrics
 
 
-def train_graph(model, windows, n_classes, epochs=30, lr=3e-3, seed=0):
+def train_graph(model, windows, n_classes, epochs=30, lr=3e-3, seed=0, *, reference=None, proximity=0.0):
     torch.manual_seed(seed)
     rnd = random.Random(seed)
     y_all = torch.cat([w["y"] for w in windows]).numpy()
@@ -22,7 +22,12 @@ def train_graph(model, windows, n_classes, epochs=30, lr=3e-3, seed=0):
         rnd.shuffle(order)
         for i in order:
             opt.zero_grad()
-            loss_fn(model(windows[i]), windows[i]["y"]).backward()
+            loss = loss_fn(model(windows[i]), windows[i]["y"])
+            if reference is not None and proximity:
+                penalty = sum((weight - reference[name]).square().sum()
+                              for name, weight in model.named_parameters() if weight.requires_grad)
+                loss = loss + proximity * penalty
+            loss.backward()
             opt.step()
     return model
 

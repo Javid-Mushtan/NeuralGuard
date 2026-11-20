@@ -38,18 +38,28 @@ def run(quick=False):
         fine = train_graph(deepcopy(base), update_graphs, n_classes, epochs=epochs, seed=seed)
         adapter = train_graph(add_adapters(base), update_graphs, n_classes, epochs=epochs, seed=seed)
         folded = fold_adapters(adapter, base)
+        # Hard sharing preserves a common encoder and fits a task-specific head.
+        shared = deepcopy(base).requires_grad_(False)
+        shared.layers = base.layers.requires_grad_(False)
+        shared.head.requires_grad_(True)
+        shared = train_graph(shared, update_graphs, n_classes, epochs=epochs, seed=seed)
+        # Soft sharing keeps a separate copy and penalizes drift from the old model.
+        soft = train_graph(deepcopy(base).requires_grad_(True), update_graphs, n_classes, epochs=epochs, seed=seed,
+                           reference=base.state_dict(), proximity=0.05)
         with torch.no_grad():
             torch.testing.assert_close(adapter(validation[0]), folded(validation[0]), atol=1e-5, rtol=1e-5)
 
         base_weights = base.state_dict()
         deltas = []
         for subset in (update_graphs[::2], update_graphs[1::2]):
-            specialist = train_graph(deepcopy(base), subset, n_classes, epochs=epochs, seed=seed)
+            specialist = train_graph(deepcopy(base).requires_grad_(True), subset, n_classes, epochs=epochs, seed=seed)
             deltas.append(task_vector(base_weights, specialist.state_dict()))
         total = sum(p.numel() for p in base.parameters())
         adapter_params = sum(p.numel() for p in adapter.parameters() if p.requires_grad)
         trials = [("Base", base, 0, None), ("Fine-tuning", fine, total, None),
-                  ("Low-rank adapters", folded, adapter_params, None)]
+                  ("Low-rank adapters", folded, adapter_params, None),
+                  ("Hard sharing", shared, sum(p.numel() for p in shared.head.parameters()), None),
+                  ("Soft sharing", soft, total, None)]
         for name, delta in (("Task arithmetic", task_vector(base_weights, fine.state_dict())),
                             ("TIES merging", merge_ties(deltas))):
             candidates = []
