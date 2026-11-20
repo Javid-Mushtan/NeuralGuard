@@ -53,7 +53,7 @@ def run(quick=False):
     center = train_x.mean(dim=(0, 1))
     scale = train_x.std(dim=(0, 1)).clamp_min(1e-4)
     train_x, test_x = (train_x - center) / scale, (test_x - center) / scale
-    scores = {"Weight magnitude": test_x[:, :, 2].mean(dim=-1)}
+    scores = {"Weight magnitude": (train_x[:, :, 2].mean(dim=-1), test_x[:, :, 2].mean(dim=-1))}
     for use_pretraining in (False, True):
         torch.manual_seed(42)
         model = WeightGuardian(adjacency)
@@ -66,14 +66,21 @@ def run(quick=False):
             loss.backward()
             optimizer.step()
         with torch.no_grad():
-            scores["Pretrained weight GNN" if use_pretraining else "Weight GNN"] = model(test_x)
+            scores["Pretrained weight GNN" if use_pretraining else "Weight GNN"] = (model(train_x), model(test_x))
     rows = []
-    for method, predictions in scores.items():
+    for method, (training_scores, predictions) in scores.items():
+        threshold = torch.quantile(training_scores[train_y == 0], 0.95)
+        alerts = predictions > threshold
+        clean = [i for i, row in enumerate(testing) if row[1] == "clean"]
+        false_positive_rate = alerts[clean].float().mean().item()
         for scenario in ("overscaled", "tensor_noise"):
             selected = [i for i, row in enumerate(testing) if row[1] in ("clean", scenario)]
             truth = [testing[i][1] == scenario for i in selected]
             auc = float(roc_auc_score(truth, predictions[selected].numpy()))
+            faulty = [i for i, row in enumerate(testing) if row[1] == scenario]
             rows.append(dict(method=method, scenario=scenario, roc_auc=auc,
+                             false_positive_rate=false_positive_rate,
+                             recall=alerts[faulty].float().mean().item(),
                              training_families=split, test_families=families - split,
                              zoo_size=len(records), seen_during_training=scenario == "overscaled"))
             print(f"{method:24} {scenario:15} AUROC {auc:.3f}")
