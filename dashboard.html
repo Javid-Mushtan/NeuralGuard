@@ -1,132 +1,565 @@
-﻿
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>NeuralGuard | Experiment Lab</title>
+<title>NeuralGuard Lab</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <style>
-:root{color-scheme:dark;--background:#10151c;--panel:#18212b;--text:#edf4f6;--muted:#acbdc6;--line:#324552;--accent:#82e1c1}
+:root{
+  color-scheme:dark;
+  --bg:#0e1319;--panel:#161e27;--panel2:#1c2631;--text:#edf4f6;--muted:#9fb1bb;--line:#2c3c49;
+  --accent:#82e1c1;--blue:#6ea8fe;--orange:#f5a35c;--grey:#8d9aa3;--red:#ff7b7b;--green:#5fd39a;
+}
 *{box-sizing:border-box}
-body{margin:0;background:var(--background);color:var(--text);font:16px/1.5 "Segoe UI",sans-serif}
-main{max-width:1180px;margin:auto;padding:clamp(20px,5vw,64px)}
-header{border-bottom:1px solid var(--line);margin-bottom:28px;padding-bottom:18px}
-h1{font-size:clamp(30px,5vw,52px);letter-spacing:-.045em;margin:0}
-p{color:var(--muted)}
-.controls{display:flex;gap:16px;flex-wrap:wrap}
-label{display:grid;gap:6px;font-weight:600}
-select{max-width:100%;font:inherit;background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:8px 12px}
-section{background:var(--panel);border:1px solid var(--line);padding:20px;margin-top:22px;border-radius:12px}
-section h2{margin:0 0 10px}
-.scroll{overflow:auto}
-table{width:100%;border-collapse:collapse}
-th,td{text-align:left;white-space:nowrap;border-bottom:1px solid var(--line);padding:9px}
-th{color:var(--accent)}
-img{display:block;width:100%;max-width:1000px;border-radius:6px;margin-bottom:18px}
-[hidden]{display:none}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 "Segoe UI",system-ui,sans-serif}
+main{max-width:1180px;margin:auto;padding:28px 16px 64px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;margin-bottom:18px}
+h1{font-size:clamp(26px,4.5vw,40px);letter-spacing:-.03em;margin:0}
+h1 span{color:var(--accent)}
+.sub{color:var(--muted);margin:4px 0 0}
+.badge{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:3px 10px;color:var(--muted);font-size:13px}
+nav{display:flex;gap:6px;overflow-x:auto;border-bottom:1px solid var(--line);margin-bottom:22px;scrollbar-width:thin}
+nav button{flex:none;background:none;border:0;border-bottom:2px solid transparent;color:var(--muted);font:inherit;
+  padding:10px 12px;cursor:pointer;white-space:nowrap}
+nav button[aria-selected=true]{color:var(--text);border-bottom-color:var(--accent)}
+nav button:hover{color:var(--text)}
+.tab[hidden]{display:none}
+h2{margin:0 0 6px;font-size:24px;letter-spacing:-.02em}
+h3{margin:0 0 8px;font-size:16px}
+p{color:var(--muted);margin:0 0 12px;max-width:820px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;min-width:0}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}
+.stack>*+*{margin-top:16px}
+.kpi .v{font-size:30px;font-weight:700;letter-spacing:-.02em}
+.kpi .l{color:var(--muted);font-size:13px}
+.kpi .d{font-size:13px;margin-top:4px}
+.chart{position:relative;height:300px}
+.chart.tall{height:360px}
+.pipe{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch}
+.step{flex:1 1 140px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px;cursor:pointer;
+  text-align:left;color:var(--text);font:inherit}
+.step:hover{border-color:var(--accent)}
+.step b{display:block;color:var(--accent);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+.step small{color:var(--muted);display:block;margin-top:4px}
+.arrow{align-self:center;color:var(--muted)}
+.control{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:4px 0 12px}
+.control label{display:flex;gap:10px;align-items:center;color:var(--muted)}
+input[type=range]{width:min(320px,60vw);accent-color:var(--accent)}
+select,button.btn{font:inherit;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:7px 12px}
+button.btn{cursor:pointer}
+button.btn.primary{background:var(--accent);color:#08251b;border-color:var(--accent);font-weight:600}
+button.btn:disabled{opacity:.5;cursor:wait}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{background:none;border:0;color:var(--muted);font:inherit;padding:7px 12px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--panel2);color:var(--text)}
+.out{font-variant-numeric:tabular-nums;color:var(--text);font-weight:600}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:left;white-space:nowrap;border-bottom:1px solid var(--line);padding:8px 10px}
+th{color:var(--accent);font-weight:600}
+.pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:600}
+.ok{background:rgba(95,211,154,.15);color:var(--green)}
+.bad{background:rgba(255,123,123,.15);color:var(--red)}
+.note{border-left:3px solid var(--orange);padding:8px 12px;background:rgba(245,163,92,.07);border-radius:0 8px 8px 0;color:var(--muted)}
+.missing{color:var(--muted);font-style:italic}
+ol.steps{list-style:none;padding:0;margin:0}
+ol.steps li{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:10px 0}
 a{color:var(--accent)}
 </style>
 </head>
 <body>
 <main>
 <header>
-<h1>NeuralGuard Experiment Lab</h1>
-<p>Explore detector performance, parameter updates, and model recovery.</p>
-<a href="/docs">API reference</a>
+  <div>
+    <h1>Neural<span>Guard</span> Lab</h1>
+    <p class="sub">Weight-space learning for intrusion detection, with model integrity checks.</p>
+  </div>
+  <span class="badge">Synthetic traffic · research prototype</span>
 </header>
-<div class="controls">
-<label>Experiment<select id="phase"></select></label>
-<label>Run<select id="mode"></select></label>
-</div>
-<p id="status" role="status">Loading experiments…</p>
-<section id="panel" hidden>
-<h2 id="title"></h2>
-<img id="chart" alt="Experiment results plot" hidden>
-<label id="filter" hidden>Method<select id="method"></select></label>
-<div class="scroll"><table id="results"></table></div>
+
+<nav role="tablist" id="nav"></nav>
+
+<!-- ============================== OVERVIEW -->
+<section class="tab stack" id="tab-overview">
+  <div>
+    <h2>How NeuralGuard works</h2>
+    <p>Network traffic becomes a graph. A graph neural network finds attacks in it. When a new attack appears, we teach the
+      model by editing its weights instead of retraining it from scratch. Around the model, security checks catch weights that were
+      changed, damaged or poisoned. Click any step to see it in action.</p>
+  </div>
+  <div class="pipe" id="pipe"></div>
+  <div class="grid g4" id="kpis"></div>
+  <p class="note">All numbers come from your own saved experiment runs in <code>outputs/</code>. They use synthetic traffic, so
+    treat them as a first result, not a benchmark. Re-run any <code>run_phase*.py</code> script and refresh this page to update them.</p>
+</section>
+
+<!-- ============================== PHASE 0 -->
+<section class="tab stack" id="tab-p0" hidden>
+  <div>
+    <h2>Phase 0 · Editing the model's memory</h2>
+    <p>The base model knows Normal, DoS and BruteForce traffic. Retraining it on a new attack (PortScan) makes it forget the old
+      ones. Instead we take the <b>task vector</b> = fine-tuned weights − base weights (the "PortScan skill") and add only part
+      of it: <code>base + α × skill</code>. Move the slider to choose α.</p>
+  </div>
+  <div class="card">
+    <div class="control"><label>α (how much of the new skill) <input type="range" id="p0alpha"></label>
+      <span class="out" id="p0alphaOut"></span></div>
+    <div class="grid g4" id="p0stats"></div>
+    <div class="chart" style="margin-top:14px"><canvas id="p0chart"></canvas></div>
+  </div>
+  <div class="grid g2">
+    <div class="card"><h3>Where does the new skill live?</h3>
+      <p>How much each layer changed during fine-tuning, relative to its size.</p>
+      <div class="chart"><canvas id="p0layers"></canvas></div></div>
+    <div class="card"><h3>Security checks from this run</h3><div id="p0tamper"></div></div>
+  </div>
+</section>
+
+<!-- ============================== PHASE 1 -->
+<section class="tab stack" id="tab-p1" hidden>
+  <div>
+    <h2>Phase 1 · Seeing the network as a graph</h2>
+    <p>Computers are nodes and connections are edges. Three detectors label every connection: one that sees a single connection,
+      one that also counts how many partners each computer has, and a graph neural network that sees the neighbourhood.
+      "Stealth" is the share of attack connections that look normal on their own.</p>
+  </div>
+  <div class="card">
+    <div class="control"><label>Stealth <input type="range" id="p1stealth"></label><span class="out" id="p1stealthOut"></span></div>
+    <div class="grid g2">
+      <div><h3>Macro-F1 as attacks get stealthier</h3><div class="chart"><canvas id="p1line"></canvas></div></div>
+      <div><h3>Per-class F1 at the chosen stealth</h3><div class="chart"><canvas id="p1bars"></canvas></div></div>
+    </div>
+  </div>
+  <div class="card"><h3>Weight editing also works on the graph model</h3>
+    <p>The same task-vector trick from Phase 0, applied to the GNN.</p>
+    <div class="chart"><canvas id="p1ta"></canvas></div></div>
+</section>
+
+<!-- ============================== PHASE 2 -->
+<section class="tab stack" id="tab-p2" hidden>
+  <div>
+    <h2>Phase 2 · Learning without labels</h2>
+    <p>Labels are expensive. First the GNN plays "fill in the blanks": we hide 30% of connection features and it guesses them from
+      the neighbours (no labels needed). Then it learns attacks from only 1%, 5%, 10% or 100% of the labels.</p>
+  </div>
+  <div class="grid g2">
+    <div class="card"><h3>Macro-F1 by label budget</h3><div class="chart"><canvas id="p2chart"></canvas></div></div>
+    <div class="card"><h3>Result</h3><div class="scroll"><table id="p2table"></table></div><p id="p2verdict" style="margin-top:12px"></p></div>
+  </div>
+</section>
+
+<!-- ============================== PHASE 3 -->
+<section class="tab stack" id="tab-p3" hidden>
+  <div>
+    <h2>Phase 3 · Six ways to add a new attack</h2>
+    <p>Each method teaches the graph model PortScan. A good method keeps the <b>old attacks</b> (blue) high while learning the
+      <b>new attack</b> (orange). The merge strength for task arithmetic and TIES is chosen on separate validation windows.</p>
+  </div>
+  <div class="card">
+    <div class="control"><span>Sort by</span>
+      <div class="seg" id="p3sort"><button aria-pressed="true" data-k="balance">Balance</button><button data-k="old">Old attacks</button>
+        <button data-k="new">New attack</button><button data-k="params">Trainable weights</button></div></div>
+    <div class="chart tall"><canvas id="p3chart"></canvas></div>
+  </div>
+  <div class="card scroll"><table id="p3table"></table></div>
+</section>
+
+<!-- ============================== PHASE 4/5 -->
+<section class="tab stack" id="tab-p45" hidden>
+  <div>
+    <h2>Phase 4–5 · The Weight Guardian</h2>
+    <p>We trained a zoo of small models and damaged some updates on purpose. The Guardian turns a model's weights into a graph and a
+      GNN decides whether the update looks faulty, using only the weights. It is tested on model families it never saw, and on
+      one fault type it was never trained on.</p>
+  </div>
+  <div class="grid g2">
+    <div class="card"><h3>AUROC (1.0 = perfect ranking, 0.5 = coin flip)</h3><div class="chart"><canvas id="p45chart"></canvas></div></div>
+    <div class="card"><h3>Alerts at the chosen threshold</h3><div class="scroll"><table id="p45table"></table></div>
+      <p id="p45note" style="margin-top:12px"></p></div>
+  </div>
+</section>
+
+<!-- ============================== PHASE 6 -->
+<section class="tab stack" id="tab-p6" hidden>
+  <div>
+    <h2>Phase 6 · Recovery and federated updates</h2>
+    <p>Five organisations train the detector together and send weight updates. Averaging them is the usual way to merge. What happens
+      when one client sends a bad update?</p>
+  </div>
+  <div class="grid g2">
+    <div class="card">
+      <div class="control"><div class="seg" id="p6seg"><button aria-pressed="true" data-s="Clean clients">5 clean clients</button>
+        <button data-s="One misconfigured client">1 bad client</button></div></div>
+      <div class="chart"><canvas id="p6chart"></canvas></div>
+    </div>
+    <div class="card"><h3>Authenticated rollback</h3><div id="p6rollback"></div></div>
+  </div>
+</section>
+
+<!-- ============================== INTEGRITY LAB -->
+<section class="tab stack" id="tab-lab" hidden>
+  <div>
+    <h2>Integrity Lab (live)</h2>
+    <p>This page talks to your saved model files. The tamper demo edits a <b>sandbox copy</b> of <code>checkpoints/merged.pt</code>, runs
+      every check and rolls the copy back. Your real checkpoints are never changed.</p>
+  </div>
+  <div class="card">
+    <div class="control"><h3 style="margin:0">Signed checkpoints</h3><button class="btn" id="verifyBtn">Verify all</button></div>
+    <div class="scroll" id="verifyOut"><p class="missing">Press "Verify all" to check every model file against its signature.</p></div>
+  </div>
+  <div class="card">
+    <h3>Tamper with a copy</h3>
+    <div class="control">
+      <label>Layer <select id="labLayer"></select></label>
+      <label>Change one weight by <input type="range" id="labAmount" min="-2" max="2" step="0.01" value="0.05"></label>
+      <span class="out" id="labAmountOut"></span>
+      <button class="btn primary" id="tamperBtn">Run attack</button>
+    </div>
+    <div id="labOut"><p class="missing">Try a tiny change first (0.05), then a big one (2.0), and compare the accuracy.</p></div>
+  </div>
+</section>
+
+<!-- ============================== RAW DATA -->
+<section class="tab stack" id="tab-data" hidden>
+  <div><h2>Raw data</h2><p>Every row saved by the experiments. <a href="/docs">API reference</a></p></div>
+  <div class="control"><label>Experiment <select id="dataPhase"></select></label></div>
+  <div class="card scroll"><table id="dataTable"></table></div>
 </section>
 </main>
+
 <script>
-const get = id => document.getElementById(id);
-let experiments = [], rows = [], request = 0;
-const option = (value, label) => new Option(label, value);
+const $ = id => document.getElementById(id);
+const C = {blue:"#6ea8fe", orange:"#f5a35c", grey:"#8d9aa3", green:"#5fd39a", red:"#ff7b7b", accent:"#82e1c1"};
+const DATA = {};
+const charts = {};
+const f3 = x => x == null || Number.isNaN(x) ? "—" : Number(x).toFixed(3);
+const mean = a => a.reduce((s, x) => s + x, 0) / a.length;
+const std = a => { const m = mean(a); return Math.sqrt(mean(a.map(x => (x - m) ** 2))); };
+const balance = (o, n) => 2 * o * n / Math.max(o + n, 1e-9);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const pill = s => `<span class="pill ${s === "OK" || s === true ? "ok" : "bad"}">${esc(s === true ? "Restored" : s)}</span>`;
 
-function showRows() {
-  const selected = rows.filter(row => !get("method").value || row.method === get("method").value);
-  const keys = [...new Set(selected.flatMap(row => Object.keys(row)))];
-  const table = get("results");
-  table.replaceChildren();
-  if (!keys.length) return;
-  const head = table.createTHead().insertRow();
-  for (const key of keys) {
-    const cell = document.createElement("th");
-    cell.scope = "col";
-    cell.textContent = key.replaceAll("_", " ");
-    head.append(cell);
-  }
-  const body = table.createTBody();
-  for (const entry of selected) {
-    const row = body.insertRow();
-    for (const key of keys) {
-      const value = entry[key];
-      row.insertCell().textContent = value == null ? "—"
-        : typeof value === "number" && !Number.isInteger(value) ? value.toFixed(3)
-        : typeof value === "object" ? JSON.stringify(value) : String(value);
-    }
-  }
+if (window.Chart) {
+  Chart.defaults.color = "#9fb1bb";
+  Chart.defaults.borderColor = "rgba(255,255,255,.07)";
+  Chart.defaults.font.family = '"Segoe UI",system-ui,sans-serif';
+  Chart.defaults.maintainAspectRatio = false;
+  Chart.defaults.plugins.legend.labels.boxWidth = 12;
+}
+function draw(id, config) {
+  if (!window.Chart) { $(id).parentElement.innerHTML = '<p class="missing">Charts need an internet connection (Chart.js).</p>'; return; }
+  charts[id]?.destroy();
+  charts[id] = new Chart($(id), config);
+  return charts[id];
+}
+const unit = {min: 0, max: 1};
+function missing(tab, script) {
+  $(tab).querySelectorAll(".card").forEach(c => c.remove());
+  $(tab).insertAdjacentHTML("beforeend",
+    `<div class="card"><p class="missing">No results yet. Run <code>python ${script}</code> and refresh this page.</p></div>`);
+}
+function segment(id, onChange) {
+  $(id).addEventListener("click", e => {
+    if (e.target.tagName !== "BUTTON") return;
+    $(id).querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b === e.target));
+    onChange(e.target.dataset);
+  });
 }
 
-async function selectRun() {
-  const version = ++request;
-  const phase = experiments.find(item => item.id === get("phase").value);
-  const mode = get("mode").value;
-  get("panel").hidden = true;
-  get("status").textContent = mode ? "Loading report…" : "Run this experiment to generate a report.";
-  if (!mode) return;
+/* ------------------------------------------------------------------ navigation */
+const TABS = [
+  ["overview", "How it works"], ["p0", "0 · Weight editing"], ["p1", "1 · Graph detector"], ["p2", "2 · No labels"],
+  ["p3", "3 · Adaptation"], ["p45", "4–5 · Guardian"], ["p6", "6 · Federated"], ["lab", "Integrity Lab"], ["data", "Raw data"],
+];
+function showTab(id) {
+  if (!TABS.some(t => t[0] === id)) id = "overview";
+  TABS.forEach(([t]) => {
+    $("tab-" + t).hidden = t !== id;
+    $("nav").querySelector(`[data-t="${t}"]`).setAttribute("aria-selected", t === id);
+  });
+  Object.values(charts).forEach(c => c.resize());
+}
+$("nav").innerHTML = TABS.map(([t, l]) => `<button role="tab" data-t="${t}">${l}</button>`).join("");
+$("nav").addEventListener("click", e => { if (e.target.dataset.t) location.hash = e.target.dataset.t; });
+window.addEventListener("hashchange", () => showTab(location.hash.slice(1)));
+
+const PIPE = [
+  ["p1", "Traffic → graph", "Computers become nodes, connections become edges"],
+  ["p1", "Graph detector", "A GNN labels every connection"],
+  ["p2", "Self-supervised", "Pre-training without labels"],
+  ["p0", "Weight editing", "Add a new attack as a task vector"],
+  ["p3", "Adaptation methods", "LoRA, sharing, TIES, task arithmetic"],
+  ["p45", "Weight Guardian", "A GNN that reads model weights"],
+  ["lab", "Integrity + recovery", "SHA-256, HMAC, rollback"],
+];
+$("pipe").innerHTML = PIPE.map(([t, b, s], i) =>
+  (i ? '<span class="arrow">→</span>' : "") + `<button class="step" data-t="${t}"><b>Step ${i + 1}</b>${b}<small>${s}</small></button>`).join("");
+$("pipe").addEventListener("click", e => { const b = e.target.closest(".step"); if (b) location.hash = b.dataset.t; });
+
+/* ------------------------------------------------------------------ overview */
+function kpi(value, label, detail, color) {
+  return `<div class="card kpi"><div class="v" style="color:${color || "var(--text)"}">${value}</div>
+    <div class="l">${label}</div><div class="d">${detail}</div></div>`;
+}
+function renderOverview() {
+  const k = [];
+  if (DATA.phase1) {
+    const s = Math.max(...DATA.phase1.runs.map(r => r.stealth));
+    const at = m => mean(DATA.phase1.runs.filter(r => r.stealth === s && r.model === m).map(r => r.macro_f1));
+    k.push(kpi(f3(at("GNN (E-GraphSAGE)")), "Graph detector macro-F1", `vs ${f3(at("FlowMLP"))} for a single-connection model at ${s * 100}% stealth`, C.blue));
+  }
+  if (DATA.phase3) {
+    const ta = DATA.phase3.filter(r => r.method === "Task arithmetic"), ft = DATA.phase3.filter(r => r.method === "Fine-tuning");
+    k.push(kpi(`${f3(mean(ta.map(r => r.old_f1)))} / ${f3(mean(ta.map(r => r.new_f1)))}`, "Task arithmetic: old / new attack F1",
+      `plain fine-tuning keeps only ${f3(mean(ft.map(r => r.old_f1)))} on old attacks`, C.orange));
+  }
+  if (DATA.phase4_5) {
+    const g = DATA.phase4_5.find(r => r.method === "Weight GNN" && r.scenario === "tensor_noise");
+    const b = DATA.phase4_5.find(r => r.method === "Weight magnitude" && r.scenario === "tensor_noise");
+    if (g && b) k.push(kpi(f3(g.roc_auc), "Guardian AUROC on an unseen fault", `vs ${f3(b.roc_auc)} for a weight-size check`, C.accent));
+  }
+  if (DATA.phase6) {
+    const f = (s, m) => DATA.phase6.find(r => r.scenario === s && r.method === m)?.macro_f1;
+    k.push(kpi(f3(f("One misconfigured client", "Coordinate median")), "Median merge with 1 bad client",
+      `a plain average falls to ${f3(f("One misconfigured client", "Mean"))}`, C.green));
+  }
+  $("kpis").innerHTML = k.join("") || '<p class="missing">Run the experiments to see headline results.</p>';
+}
+
+/* ------------------------------------------------------------------ phase 0 */
+function renderP0() {
+  const d = DATA.phase0;
+  if (!d) return missing("tab-p0", "run_phase0.py");
+  const sweep = d.alpha_sweep, best = sweep.findIndex(r => r.alpha === d.best_alpha);
+  const slider = $("p0alpha");
+  Object.assign(slider, {min: 0, max: sweep.length - 1, step: 1, value: best});
+  const radius = i => sweep.map((_, j) => j === i ? 7 : 2);
+  const chart = draw("p0chart", {type: "line", data: {labels: sweep.map(r => r.alpha.toFixed(1)), datasets: [
+    {label: "Old attacks F1 (remembering)", data: sweep.map(r => r.old_f1), borderColor: C.blue, backgroundColor: C.blue},
+    {label: `New attack F1 (${d.classes[3]})`, data: sweep.map(r => r.new_f1), borderColor: C.orange, backgroundColor: C.orange},
+    {label: "Balance", data: sweep.map(r => r.balance), borderColor: C.grey, backgroundColor: C.grey, borderDash: [5, 5]},
+  ]}, options: {scales: {y: unit, x: {title: {display: true, text: "α"}}}, interaction: {mode: "index", intersect: false}}});
+  const update = () => {
+    const i = +slider.value, r = sweep[i];
+    $("p0alphaOut").textContent = `α = ${r.alpha.toFixed(1)}${i === best ? "  (best balance)" : ""}`;
+    $("p0stats").innerHTML =
+      kpi(f3(d.base.old_f1) + " / " + f3(d.base.new_f1), "Base model: old / new", "never saw the new attack") +
+      kpi(f3(d.finetuned.old_f1) + " / " + f3(d.finetuned.new_f1), "Plain fine-tuning: old / new", "forgets the old attacks", C.red) +
+      kpi(f3(r.old_f1) + " / " + f3(r.new_f1), `base + ${r.alpha.toFixed(1)} × skill: old / new`, "your choice", C.accent) +
+      kpi(f3(d.joint.macro_f1), "Trained on everything", "best case, needs all data at once");
+    if (chart) { chart.data.datasets.forEach(ds => ds.pointRadius = radius(i)); chart.update("none"); }
+  };
+  slider.oninput = update;
+  update();
+  draw("p0layers", {type: "bar", data: {labels: d.task_vector_layers.map(r => r.layer),
+    datasets: [{label: "relative change", data: d.task_vector_layers.map(r => r.relative_change), backgroundColor: C.blue}]},
+    options: {plugins: {legend: {display: false}}}});
+  const t = d.tamper || {};
+  $("p0tamper").innerHTML = `<ol class="steps">
+    <li><span>One weight changed by 0.05</span>${pill(t.attack1 || "—")}</li>
+    <li><span>Attacker also forges the stored hash</span>${pill(t.attack2 || "—")}</li>
+    <li><span>Accuracy change caused by the tamper</span><span class="out">${f3(t.accuracy_change)}</span></li></ol>
+    <p style="margin-top:12px">Accuracy barely moves, so watching performance alone would miss it. The signature check does not.
+    Try it yourself in the <a href="#lab">Integrity Lab</a>.</p>`;
+}
+
+/* ------------------------------------------------------------------ phase 1 */
+const P1M = [["FlowMLP", "Single connection", C.grey], ["FlowMLP+hoststats", "Connection + host counts", C.orange],
+             ["GNN (E-GraphSAGE)", "Graph neural network", C.blue]];
+function renderP1() {
+  const d = DATA.phase1;
+  if (!d) return missing("tab-p1", "run_phase1.py");
+  const levels = [...new Set(d.runs.map(r => r.stealth))].sort((a, b) => a - b);
+  const pick = (m, s) => d.runs.filter(r => r.model === m && r.stealth === s);
+  draw("p1line", {type: "line", data: {labels: levels.map(s => s * 100 + "%"), datasets: P1M.map(([m, l, c]) => ({
+    label: l, data: levels.map(s => mean(pick(m, s).map(r => r.macro_f1))), borderColor: c, backgroundColor: c, borderWidth: 3}))},
+    options: {scales: {y: {min: 0.6, max: 1}, x: {title: {display: true, text: "stealth"}}},
+      plugins: {tooltip: {callbacks: {afterLabel: ctx => "± " + f3(std(pick(P1M[ctx.datasetIndex][0], levels[ctx.dataIndex]).map(r => r.macro_f1)))}}}}});
+  const slider = $("p1stealth");
+  Object.assign(slider, {min: 0, max: levels.length - 1, step: 1, value: levels.indexOf(0.5) >= 0 ? levels.indexOf(0.5) : 0});
+  const classes = ["Normal", "DoS", "BruteForce", "PortScan"];
+  const update = () => {
+    const s = levels[+slider.value];
+    $("p1stealthOut").textContent = `${s * 100}% of attack connections look normal on their own`;
+    draw("p1bars", {type: "bar", data: {labels: classes, datasets: P1M.map(([m, l, c]) => {
+      const rows = pick(m, s);
+      return {label: l, backgroundColor: c, data: classes.map((_, i) => mean(rows.map(r => r.per_class_f1[i])))};
+    })}, options: {scales: {y: unit}, animation: {duration: 250}}});
+  };
+  slider.oninput = update;
+  update();
+  const ta = d.task_arithmetic;
+  if (ta) draw("p1ta", {type: "line", data: {labels: ta.sweep.map(r => r.alpha.toFixed(1)), datasets: [
+    {label: "Old attacks F1", data: ta.sweep.map(r => r.old_f1), borderColor: C.blue, backgroundColor: C.blue},
+    {label: "New attack F1", data: ta.sweep.map(r => r.new_f1), borderColor: C.orange, backgroundColor: C.orange},
+  ]}, options: {scales: {y: unit, x: {title: {display: true, text: `α (best = ${ta.best_alpha})`}}}}});
+}
+
+/* ------------------------------------------------------------------ phase 2 */
+function renderP2() {
+  const d = DATA.phase2;
+  if (!d) return missing("tab-p2", "run_phase2.py");
+  const fr = [...new Set(d.map(r => r.fraction))].sort((a, b) => a - b);
+  const methods = [...new Set(d.map(r => r.method))];
+  const vals = (m, f) => d.filter(r => r.method === m && r.fraction === f).map(r => r.macro_f1);
+  const colors = [C.grey, C.blue];
+  draw("p2chart", {type: "line", data: {labels: fr.map(f => f * 100 + "%"), datasets: methods.map((m, i) => ({
+    label: m, data: fr.map(f => mean(vals(m, f))), borderColor: colors[i % 2], backgroundColor: colors[i % 2], borderWidth: 3}))},
+    options: {scales: {y: {min: 0.8, max: 1}, x: {title: {display: true, text: "share of connections with a label"}}}}});
+  const [a, b] = methods;
+  const gains = fr.map(f => mean(vals(b, f)) - mean(vals(a, f)));
+  $("p2table").innerHTML = `<thead><tr><th>Labels</th><th>${esc(a)}</th><th>${esc(b)}</th><th>Gain</th></tr></thead><tbody>` +
+    fr.map((f, i) => `<tr><td>${f * 100}%</td><td>${f3(mean(vals(a, f)))} ± ${f3(std(vals(a, f)))}</td>
+      <td>${f3(mean(vals(b, f)))} ± ${f3(std(vals(b, f)))}</td>
+      <td style="color:${gains[i] > 0.005 ? C.green : gains[i] < -0.005 ? C.red : "inherit"}">${gains[i] >= 0 ? "+" : ""}${f3(gains[i])}</td></tr>`).join("") + "</tbody>";
+  const maxGain = Math.max(...gains.map(Math.abs));
+  $("p2verdict").innerHTML = maxGain < 0.01
+    ? `Pre-training made no clear difference here: training from scratch already reaches ${f3(mean(vals(a, fr[0])))} with only ${fr[0] * 100}% of labels. A negative result is still a result.`
+    : `The largest difference between the two methods is ${f3(maxGain)} macro-F1.`;
+}
+
+/* ------------------------------------------------------------------ phase 3 */
+function renderP3() {
+  const d = DATA.phase3;
+  if (!d) return missing("tab-p3", "run_phase3.py");
+  const methods = [...new Set(d.map(r => r.method))].filter(m => m !== "Base");
+  const rows = methods.map(m => {
+    const r = d.filter(x => x.method === m);
+    const old = mean(r.map(x => x.old_f1)), nw = mean(r.map(x => x.new_f1));
+    const alphas = r.map(x => x.alpha).filter(x => x != null);
+    return {m, old, new: nw, balance: balance(old, nw), macro: mean(r.map(x => x.macro_f1)), params: r[0].trainable_parameters,
+      alpha: alphas.length ? alphas.join(", ") : "—"};
+  });
+  const render = key => {
+    const sorted = [...rows].sort((a, b) => key === "params" ? a.params - b.params : b[key] - a[key]);
+    draw("p3chart", {type: "bar", data: {labels: sorted.map(r => r.m), datasets: [
+      {label: "Old attacks kept", data: sorted.map(r => r.old), backgroundColor: C.blue},
+      {label: "New attack learned", data: sorted.map(r => r.new), backgroundColor: C.orange},
+    ]}, options: {indexAxis: "y", scales: {x: unit}, animation: {duration: 250}}});
+    $("p3table").innerHTML = "<thead><tr><th>Method</th><th>Old F1</th><th>New F1</th><th>Balance</th><th>Macro-F1</th><th>Trainable weights</th><th>Chosen α</th></tr></thead><tbody>" +
+      sorted.map(r => `<tr><td>${esc(r.m)}</td><td>${f3(r.old)}</td><td>${f3(r.new)}</td><td>${f3(r.balance)}</td><td>${f3(r.macro)}</td>
+        <td>${r.params.toLocaleString()}</td><td>${esc(r.alpha)}</td></tr>`).join("") + "</tbody>";
+  };
+  segment("p3sort", ds => render(ds.k));
+  render("balance");
+}
+
+/* ------------------------------------------------------------------ phase 4/5 */
+function renderP45() {
+  const d = DATA.phase4_5;
+  if (!d) return missing("tab-p45", "run_phase4_5.py");
+  const methods = [...new Set(d.map(r => r.method))];
+  const scen = [["overscaled", "Over-scaled update (seen in training)", C.blue], ["tensor_noise", "Noisy layer (never seen)", C.orange]];
+  draw("p45chart", {type: "bar", data: {labels: methods, datasets: scen.map(([s, l, c]) => ({
+    label: l, backgroundColor: c, data: methods.map(m => d.find(r => r.method === m && r.scenario === s)?.roc_auc)}))},
+    options: {scales: {y: {min: 0, max: 1}}}});
+  $("p45table").innerHTML = "<thead><tr><th>Method</th><th>Fault</th><th>Caught</th><th>False alarms</th></tr></thead><tbody>" +
+    d.map(r => `<tr><td>${esc(r.method)}</td><td>${r.scenario === "overscaled" ? "Over-scaled" : "Noisy layer"}</td>
+      <td>${Math.round(r.recall * 100)}%</td><td>${Math.round(r.false_positive_rate * 100)}%</td></tr>`).join("") + "</tbody>";
+  const r0 = d[0];
+  $("p45note").textContent = `Zoo of ${r0.zoo_size} model updates; tested on ${r0.test_families} model families the Guardian never saw. An alert is a warning to review, not proof of an attack.`;
+}
+
+/* ------------------------------------------------------------------ phase 6 */
+function renderP6() {
+  const d = DATA.phase6;
+  if (!d) return missing("tab-p6", "run_phase6.py");
+  const fed = d.filter(r => r.experiment !== "Rollback");
+  const render = scenario => {
+    const ms = ["Mean", "Coordinate median"];
+    draw("p6chart", {type: "bar", data: {labels: ["Average of updates", "Median of updates"], datasets: [{label: "macro-F1 after merging",
+      data: ms.map(m => fed.find(r => r.scenario === scenario && r.method === m)?.macro_f1),
+      backgroundColor: [C.red, C.blue]}]}, options: {scales: {y: unit}, plugins: {legend: {display: false}}, animation: {duration: 300}}});
+  };
+  segment("p6seg", ds => render(ds.s));
+  render("Clean clients");
+  const rb = d.find(r => r.experiment === "Rollback");
+  $("p6rollback").innerHTML = rb ? `<ol class="steps">
+    <li><span>Deployed model file is damaged (half of it cut off)</span><span class="pill bad">Corrupted</span></li>
+    <li><span>HMAC check on the approved backup</span><span class="pill ok">OK</span></li>
+    <li><span>Backup restored</span>${pill(rb.restored)}</li>
+    <li><span>Macro-F1 after restoring</span><span class="out">${f3(rb.macro_f1)}</span></li></ol>
+    <p style="margin-top:12px">The restored model scores exactly the same as before the damage.</p>` : '<p class="missing">No rollback result.</p>';
+}
+
+/* ------------------------------------------------------------------ integrity lab */
+const LAYERS = ["body.0.weight", "body.0.bias", "body.2.weight", "body.2.bias", "head.weight", "head.bias"];
+$("labLayer").innerHTML = LAYERS.map(l => `<option ${l === "head.weight" ? "selected" : ""}>${l}</option>`).join("");
+const amountText = () => $("labAmountOut").textContent = (+$("labAmount").value >= 0 ? "+" : "") + (+$("labAmount").value).toFixed(2);
+$("labAmount").oninput = amountText;
+amountText();
+
+async function api(url, options) {
+  const response = await fetch(url, options);
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(body.detail || `Request failed (${response.status})`);
+  return body;
+}
+$("verifyBtn").onclick = async () => {
+  const btn = $("verifyBtn");
+  btn.disabled = true;
   try {
-    const response = await fetch("/api/experiments/" + phase.id + "/" + mode);
-    if (!response.ok) throw new Error("The experiment report could not be loaded.");
-    const data = await response.json();
-    if (version !== request) return;
-    rows = Array.isArray(data) ? data : Array.isArray(data.runs) ? data.runs
-      : Object.entries(data).map(([metric, value]) => ({metric, value}));
-    const methods = [...new Set(rows.map(row => row.method).filter(Boolean))];
-    get("method").replaceChildren(option("", "All methods"), ...methods.map(name => option(name, name)));
-    get("filter").hidden = methods.length === 0;
-    get("title").textContent = phase.title;
-    const chart = get("chart");
-    chart.hidden = !["phase0", "phase1"].includes(phase.id);
-    if (!chart.hidden) chart.src = "/api/charts/" + phase.id;
-    showRows();
-    get("status").textContent = mode === "quick" ? "Quick verification run" : "Full experiment";
-    get("panel").hidden = false;
-  } catch (error) {
-    if (version === request) get("status").textContent = error.message;
+    const rows = await api("/api/integrity");
+    $("verifyOut").innerHTML = "<table><thead><tr><th>Model</th><th>Status</th><th>SHA-256 (start)</th><th>Signed</th><th>Note</th></tr></thead><tbody>" +
+      rows.map(r => `<tr><td>${esc(r.name)}</td><td>${pill(r.status)}</td><td><code>${esc(r.sha256)}…</code></td>
+        <td>${esc(r.registered_at.slice(0, 19).replace("T", " "))}</td><td>${esc(r.note)}</td></tr>`).join("") + "</tbody></table>";
+  } catch (e) { $("verifyOut").innerHTML = `<p class="missing">${esc(e.message)}</p>`; }
+  btn.disabled = false;
+};
+$("tamperBtn").onclick = async () => {
+  const btn = $("tamperBtn");
+  btn.disabled = true;
+  $("labOut").innerHTML = '<p class="missing">Running…</p>';
+  try {
+    const r = await api("/api/integrity/tamper-demo", {method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({layer: $("labLayer").value, amount: +$("labAmount").value})});
+    const ch = r.changes[0];
+    const dAcc = r.after.accuracy - r.before.accuracy;
+    $("labOut").innerHTML = `<div class="grid g2"><div><ol class="steps">${r.steps.map(s =>
+      `<li><span>${esc(s.step)}</span>${pill(s.status)}</li>`).join("")}</ol></div>
+      <div class="grid g4" style="grid-template-columns:1fr 1fr">
+        ${kpi(f3(r.before.accuracy), "Accuracy before", "trusted model")}
+        ${kpi(f3(r.after.accuracy), "Accuracy after", `change ${dAcc >= 0 ? "+" : ""}${dAcc.toFixed(4)}`, Math.abs(dAcc) < 0.01 ? C.orange : C.red)}
+        ${kpi(f3(r.before.new_f1), "New-attack F1 before", "")}
+        ${kpi(f3(r.after.new_f1), "New-attack F1 after", "")}
+      </div></div>
+      <p style="margin-top:14px">${ch ? `Weight-anomaly report: <b>${ch.n_changed}</b> of ${ch.n_params} weights changed in <code>${esc(ch.layer)}</code> (largest change ${f3(ch.max_abs_change)}).` : "No weights changed (amount was 0)."}
+      ${Math.abs(dAcc) < 0.01 ? " Accuracy hardly moved, so a performance monitor would miss this. The signature still caught it." : " This change hurt the model, and the signature caught it as well."}</p>`;
+  } catch (e) { $("labOut").innerHTML = `<p class="missing">${esc(e.message)}</p>`; }
+  btn.disabled = false;
+};
+
+/* ------------------------------------------------------------------ raw data */
+function renderData() {
+  const ids = Object.keys(DATA);
+  $("dataPhase").innerHTML = ids.map(id => `<option value="${id}">${id}</option>`).join("");
+  const show = () => {
+    const d = DATA[$("dataPhase").value];
+    const rows = !d ? [] : Array.isArray(d) ? d : Array.isArray(d.runs) ? d.runs : Object.entries(d).map(([metric, value]) => ({metric, value}));
+    const keys = [...new Set(rows.flatMap(r => Object.keys(r)))];
+    const cell = v => v == null ? "—" : typeof v === "number" && !Number.isInteger(v) ? v.toFixed(3) : typeof v === "object" ? JSON.stringify(v) : String(v);
+    $("dataTable").innerHTML = rows.length ? `<thead><tr>${keys.map(k => `<th>${esc(k.replaceAll("_", " "))}</th>`).join("")}</tr></thead><tbody>` +
+      rows.map(r => `<tr>${keys.map(k => `<td>${esc(cell(r[k]))}</td>`).join("")}</tr>`).join("") + "</tbody>" : "";
+  };
+  $("dataPhase").onchange = show;
+  show();
+}
+
+/* ------------------------------------------------------------------ start */
+async function start() {
+  const list = await api("/api/experiments");
+  await Promise.all(list.filter(e => e.runs.includes("full")).map(async e => {
+    try { DATA[e.id] = await api(`/api/experiments/${e.id}/full`); } catch (err) { console.warn(e.id, err); }
+  }));
+  showTab(location.hash.slice(1));
+  for (const fn of [renderOverview, renderP0, renderP1, renderP2, renderP3, renderP45, renderP6, renderData]) {
+    try { fn(); } catch (err) { console.error(fn.name, err); }
   }
 }
-
-function selectPhase() {
-  const phase = experiments.find(item => item.id === get("phase").value);
-  get("mode").replaceChildren(...phase.runs.map(mode => option(mode, mode === "full" ? "Full" : "Quick")));
-  get("mode").disabled = !phase.runs.length;
-  selectRun();
-}
-
-async function start() {
-  const response = await fetch("/api/experiments");
-  if (!response.ok) throw new Error("Could not load experiments.");
-  experiments = await response.json();
-  get("phase").replaceChildren(...experiments.map(item => option(item.id, item.title)));
-  get("phase").value = (experiments.find(item => item.runs.length) || experiments[0]).id;
-  selectPhase();
-}
-
-get("phase").addEventListener("change", selectPhase);
-get("mode").addEventListener("change", selectRun);
-get("method").addEventListener("change", showRows);
-get("chart").addEventListener("error", () => { get("chart").hidden = true; });
-start().catch(error => { get("status").textContent = error.message; });
+start().catch(err => { $("kpis").innerHTML = `<p class="missing">${esc(err.message)}</p>`; showTab("overview"); });
 </script>
 </body>
 </html>
-

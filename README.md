@@ -3,6 +3,8 @@
 
 NeuralGuard is a research prototype for adapting network intrusion detectors in weight space and verifying model updates. It runs on CPU and includes a local dashboard for viewing experiment reports.
 
+![Summary of NeuralGuard results on synthetic traffic](docs/results_summary.png)
+
 New to the project? Read [How NeuralGuard works](COMPONENT_GUIDE.md) for a walkthrough from a single flow through the final dashboard.
 
 ## Run the project
@@ -20,7 +22,7 @@ python run_phase6.py
 python -m uvicorn dashboard:app
 ```
 
-Open `http://127.0.0.1:8000` in your browser. Use the experiment, run, and method controls to explore the reports. Interactive API documentation is at `/docs`. Run the Python scripts in the terminal to regenerate reports. Phases 2–6 accept `--quick` for smaller verification runs, which produce separate reports.
+Open `http://127.0.0.1:8000` in your browser. The dashboard has a "How it works" overview, one interactive page per phase and a live Integrity Lab that tampers with a sandbox copy of `checkpoints/merged.pt` (your real checkpoints are never changed). Charts load Chart.js from a CDN, so they need an internet connection. The previous table-only page is kept as `dashboard_tables.html`. Interactive API documentation is at `/docs`. Run the Python scripts in the terminal to regenerate reports. Phases 2–6 accept `--quick` for smaller verification runs, which produce separate reports.
 
 | Script | Experiment |
 | --- | --- |
